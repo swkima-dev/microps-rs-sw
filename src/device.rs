@@ -1,6 +1,5 @@
 //! Network device abstraction.
 use core::sync::atomic::{AtomicU16, Ordering};
-use std::io::Result;
 
 use alloc::format;
 use alloc::string::String;
@@ -80,7 +79,7 @@ impl Device {
             crate::errorf!("not opend, dev={}", self.name);
             return Err(());
         }
-        self.flags.fetch_or(!FLAG_UP, Ordering::AcqRel);
+        self.flags.fetch_and(!FLAG_UP, Ordering::AcqRel);
         crate::infof!("dev={}, state= {}", self.name, self.state());
         Ok(())
     }
@@ -119,7 +118,7 @@ pub fn register(mut dev: Device) -> Arc<Device> {
 
 pub fn foreach<F>(mut f: F)
 where
-    F: FnMut(Device),
+    F: FnMut(&Device),
 {
     for dev in DEVICES.lock().iter() {
         f(dev);

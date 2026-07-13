@@ -41,7 +41,7 @@ fn app_main() -> Result<(), ()> {
     infof!("press Ctrl+C to terminate");
     let dev = DEV.get().unwrap();
     while !TERMINATE.load(Ordering::Relaxed) {
-        if dev.output(0x0800, TEST_DATA, *[]).is_err() {
+        if dev.output(0x0800, TEST_DATA, &[]).is_err() {
             errorf!("dev.output() failure");
             break;
         }
