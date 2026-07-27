@@ -1,7 +1,6 @@
 [workspace]
-members = [
-    "test",
-]
+members = ["test", "xtask"]
+default-members = [".", "test"]
 resolver = "2"
 
 [package]
@@ -14,5 +13,9 @@ default = ["linux"]
 linux = ["dep:libc"]
 
 [dependencies]
-spin = { version = "0.9", default-features = false, features = ["mutex", "spin_mutex", "rwlock"] }
+spin = { version = "0.9", default-features = false, features = [
+    "mutex",
+    "spin_mutex",
+    "rwlock",
+] }
 libc = { version = "0.2", optional = true }
