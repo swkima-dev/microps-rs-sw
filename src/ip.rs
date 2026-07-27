@@ -224,7 +224,12 @@ fn build_packet(
 }
 
 fn output_device(iface: &IpIface, buf: &[u8], target: IpAddr) -> Result<(), ()> {
-    crate::debugf!("dev={}, len={}, target={}", iface.dev.name, buf.len(), target);
+    crate::debugf!(
+        "dev={}, len={}, target={}",
+        iface.dev.name,
+        buf.len(),
+        target
+    );
     let mut hwaddr = [0u8; ADDR_LEN];
     if iface.dev.flags() & FLAG_NEED_ARP != 0 {
         if target == iface.broadcast || target == IpAddr::BROADCAST {
@@ -239,7 +244,13 @@ fn output_device(iface: &IpIface, buf: &[u8], target: IpAddr) -> Result<(), ()> 
 }
 
 pub fn output(protocol: u8, data: &[u8], src: IpAddr, dst: IpAddr) -> Result<(), ()> {
-    crate::debugf!("{} => {}, protocol={}, len={}", src, dst, protocol, data.len());
+    crate::debugf!(
+        "{} => {}, protocol={}, len={}",
+        src,
+        dst,
+        protocol,
+        data.len()
+    );
     if src == IpAddr::ANY {
         crate::errorf!("ip routing does not implement");
         return Err(());
@@ -270,11 +281,7 @@ pub fn output(protocol: u8, data: &[u8], src: IpAddr, dst: IpAddr) -> Result<(),
     output_device(&iface, &buf, dst)
 }
 
-pub fn iface_register(
-    dev: &Arc<Device>,
-    unicast: &str,
-    netmask: &str,
-) -> Result<Arc<IpIface>, ()> {
+pub fn iface_register(dev: &Arc<Device>, unicast: &str, netmask: &str) -> Result<Arc<IpIface>, ()> {
     let unicast: IpAddr = unicast.parse()?;
     let netmask: IpAddr = netmask.parse()?;
     let broadcast = IpAddr([
@@ -368,9 +375,7 @@ fn input(data: &[u8], dev: &Device) {
         Some(i) => i,
         None => return,
     };
-    if hdr.dst() != iface.unicast
-        && hdr.dst() != iface.broadcast
-        && hdr.dst() != IpAddr::BROADCAST
+    if hdr.dst() != iface.unicast && hdr.dst() != iface.broadcast && hdr.dst() != IpAddr::BROADCAST
     {
         return;
     }
@@ -384,6 +389,16 @@ fn input(data: &[u8], dev: &Device) {
     };
     if let Some(handler) = handler {
         handler(&hdr, &data[hlen..total], iface);
+    } else {
+        let icmp_data_len = hlen + core::cmp::min(8, total - hlen);
+        let _ = crate::icmp::output(
+            crate::icmp::ICMP_TYPE_DEST_UNREACH,
+            crate::icmp::ICMP_CODE_PROTO_UNREACH,
+            0,
+            &data[..icmp_data_len],
+            iface.unicast,
+            hdr.src(),
+        );
     }
 }
 
